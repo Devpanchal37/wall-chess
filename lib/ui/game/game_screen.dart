@@ -1,0 +1,257 @@
+import 'package:flutter/material.dart';
+
+import '../../core/move.dart';
+import '../../core/player.dart';
+import '../../core/player_state.dart';
+import '../../render3d/render_model.dart';
+import '../board_viewport.dart';
+import '../strings.dart';
+import '../theme.dart';
+import 'game_session_controller.dart';
+
+/// The playable game: 3D viewport + HUD + turn banner + win overlay
+/// (docs/ux-flows.md game screen layout).
+class GameScreen extends StatefulWidget {
+  const GameScreen({super.key, required this.controller});
+
+  final GameSessionController controller;
+
+  @override
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  );
+  int _seenSeq = 0;
+
+  GameSessionController get c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    c.addListener(_onSession);
+    _anim.addListener(() => setState(() {}));
+    _seenSeq = c.animSeq;
+  }
+
+  @override
+  void dispose() {
+    c.removeListener(_onSession);
+    _anim.dispose();
+    super.dispose();
+  }
+
+  void _onSession() {
+    if (c.animSeq != _seenSeq) {
+      _seenSeq = c.animSeq;
+      if (c.animSeq > 0) _anim.forward(from: 0);
+    }
+    setState(() {});
+  }
+
+  RenderModel _model() {
+    PawnHop? hop;
+    WallRise? rise;
+    final applied = c.lastApplied;
+    if (_anim.isAnimating && applied != null) {
+      final t = Curves.easeOutCubic.transform(_anim.value);
+      switch (applied.move) {
+        case PawnMove(:final to):
+          final from = c.lastPawnFrom;
+          if (from != null) {
+            hop = PawnHop(
+              player: applied.player,
+              from: from,
+              to: to,
+              progress: t,
+            );
+          }
+        case WallMove(:final wall):
+          rise = WallRise(wall: wall, progress: t);
+      }
+    }
+    return RenderModel(
+      state: c.state,
+      highlights: c.legalDests,
+      ghost: c.ghost,
+      hop: hop,
+      rise: rise,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final over = c.phase == SessionPhase.gameOver;
+    return Scaffold(
+      backgroundColor: WoodTheme.bgBottom,
+      body: Stack(
+        children: [
+          BoardViewport(
+            model: _model(),
+            wallMode: c.phase == SessionPhase.wallGhost,
+            onCellTap: c.tapCell,
+            onGhostMove: c.moveGhost,
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                _topHud(),
+                if (!over) _turnBanner(),
+                const Spacer(),
+                if (!over) _bottomBar(),
+              ],
+            ),
+          ),
+          if (over) _winOverlay(),
+        ],
+      ),
+    );
+  }
+
+  Widget _topHud() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          _playerChip(c.state.players.first),
+          const Spacer(),
+          _playerChip(c.state.players.last),
+        ],
+      ),
+    );
+  }
+
+  Widget _playerChip(PlayerState p) {
+    final active = c.state.toMove == p.id && c.state.winner == null;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: active ? Colors.white70 : Colors.white38,
+        borderRadius: BorderRadius.circular(20),
+        border: active ? Border.all(color: Colors.brown, width: 2) : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(radius: 7, backgroundColor: _colorOf(p.id)),
+          const SizedBox(width: 6),
+          Text(
+            Strings.playerName(p.id),
+            style: TextStyle(
+              fontWeight: active ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+          const SizedBox(width: 6),
+          const Icon(Icons.view_agenda, size: 14, color: Colors.brown),
+          Text(Strings.wallsLeft(p.wallsLeft)),
+        ],
+      ),
+    );
+  }
+
+  Color _colorOf(PlayerId id) => switch (id) {
+    PlayerId.p1 => WoodTheme.pawnRed,
+    PlayerId.p2 => WoodTheme.pawnIvory,
+    PlayerId.p3 => WoodTheme.pawnBlue,
+    PlayerId.p4 => WoodTheme.pawnGreen,
+  };
+
+  Widget _turnBanner() {
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white54,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        Strings.turnOf(Strings.playerName(c.state.toMove)),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _bottomBar() {
+    final inWallMode = c.phase == SessionPhase.wallGhost;
+    final ghostLegal = c.ghost?.$2 ?? false;
+    final wallsLeft = c.state.playerById(c.state.toMove).wallsLeft;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButton(
+            key: const Key('undo'),
+            tooltip: Strings.undo,
+            icon: const Icon(Icons.undo),
+            onPressed: c.canUndo ? c.undo : null,
+          ),
+          if (inWallMode) ...[
+            TextButton(
+              key: const Key('cancelWall'),
+              onPressed: c.exitWallMode,
+              child: Text(Strings.cancelWall),
+            ),
+            FilledButton(
+              key: const Key('confirmWall'),
+              onPressed: ghostLegal ? c.confirmGhost : null,
+              child: Text(Strings.confirmWall),
+            ),
+          ] else
+            FilledButton.tonalIcon(
+              key: const Key('wallMode'),
+              onPressed: wallsLeft > 0 ? c.enterWallMode : null,
+              icon: const Icon(Icons.view_agenda),
+              label: Text(Strings.wallMode),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _winOverlay() {
+    final winner = c.state.winner!;
+    return Container(
+      key: const Key('winOverlay'),
+      color: Colors.black54,
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            Strings.wins(Strings.playerName(winner)),
+            style: const TextStyle(
+              fontSize: 30,
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            Strings.movesCount(c.state.history.length),
+            style: const TextStyle(color: Colors.white70, fontSize: 16),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            key: const Key('rematch'),
+            onPressed: c.rematch,
+            child: Text(Strings.rematch),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const Key('home'),
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: Text(
+              Strings.home,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

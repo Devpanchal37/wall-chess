@@ -30,6 +30,7 @@ class GameSessionController extends ChangeNotifier {
   List<Cell> _legalDests = const [];
   (Wall, bool)? _ghost;
   AppliedMove? _lastApplied;
+  Cell? _lastPawnFrom; // origin of the last applied pawn move (for the hop)
   int _animSeq = 0;
 
   GameState get state => _state;
@@ -37,6 +38,7 @@ class GameSessionController extends ChangeNotifier {
   List<Cell> get legalDests => _legalDests;
   (Wall, bool)? get ghost => _ghost;
   AppliedMove? get lastApplied => _lastApplied;
+  Cell? get lastPawnFrom => _lastPawnFrom;
   int get animSeq => _animSeq;
   bool get canUndo => _state.history.isNotEmpty;
 
@@ -121,8 +123,10 @@ class GameSessionController extends ChangeNotifier {
   }
 
   void _apply(Move m) {
+    final mover = _state.toMove;
     final result = GameEngine.tryApply(_state, m);
     if (result is! Applied) return; // UI paths only offer legal moves
+    _lastPawnFrom = m is PawnMove ? _state.playerById(mover).pawn : null;
     _state = result.state;
     _lastApplied = _state.history.last;
     _animSeq++;
