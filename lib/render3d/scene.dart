@@ -1,5 +1,4 @@
 import '../core/game_state.dart';
-import 'coords.dart';
 import 'mesh/mesh.dart';
 import 'mesh/meshes.dart';
 

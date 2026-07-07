@@ -58,8 +58,8 @@ void main() {
         expect(w, closeTo(10, 1e-9));
         expect(x / w, closeTo(0, 1e-9));
         expect(y / w, closeTo(0, 1e-9));
-        final (_, __, ___, wNear) = proj.transform4(const Vec3(0, 0, -1));
-        expect(wNear, closeTo(1, 1e-9));
+        final nearResult = proj.transform4(const Vec3(0, 0, -1));
+        expect(nearResult.$4, closeTo(1, 1e-9));
       },
     );
 
