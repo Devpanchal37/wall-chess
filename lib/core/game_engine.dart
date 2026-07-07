@@ -98,6 +98,19 @@ class GameEngine {
     return moves;
   }
 
+  /// R-16 (engine part): state as it was before the last applied move.
+  /// No-op when the history is empty. Undo policy (how many times to call
+  /// this) lives in the UI layer.
+  static GameState undoOne(GameState s) {
+    if (s.history.isEmpty) return s;
+    var state = newGame(s.config);
+    for (final am in s.history.sublist(0, s.history.length - 1)) {
+      // History was produced by tryApply, so replay cannot be rejected.
+      state = (tryApply(state, am.move) as Applied).state;
+    }
+    return state;
+  }
+
   static PlayerId _nextSeat(GameState s, PlayerId cur) {
     final order = s.config.seatOrder;
     return order[(order.indexOf(cur) + 1) % order.length]; // R-4

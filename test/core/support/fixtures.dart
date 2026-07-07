@@ -1,3 +1,4 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:wall_chess/core/cell.dart';
 import 'package:wall_chess/core/game_config.dart';
 import 'package:wall_chess/core/game_state.dart';
@@ -37,3 +38,13 @@ GameState stateWith({
 /// Sorted algebraic form for order-independent destination comparison.
 List<String> sortedCells(Iterable<Cell> cells) =>
     cells.map((c) => c.toString()).toList()..sort();
+
+/// Field-by-field deep equality between two GameStates (lld-engine invariant 6).
+void expectSameState(GameState actual, GameState expected) {
+  expect(actual.config, expected.config);
+  expect(actual.players, expected.players);
+  expect(actual.walls, expected.walls);
+  expect(actual.toMove, expected.toMove);
+  expect(actual.winner, expected.winner);
+  expect(actual.history, expected.history);
+}
