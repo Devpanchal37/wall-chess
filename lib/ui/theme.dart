@@ -17,6 +17,9 @@ class WoodTheme {
   static const bgTop = Color(0xFFD9C7A8);
   static const bgBottom = Color(0xFFC4AD8C);
   static const shadow = Color(0x3C000000);
+  static const highlight = Color(0x9067B26C); // legal-move glow disc
+  static const ghostOk = Color(0xA06FBF73); // placeable ghost wall
+  static const ghostBad = Color(0xA0C05548); // illegal ghost wall
 
   static const double ambient = 0.55;
   static const double diffuse = 0.45;

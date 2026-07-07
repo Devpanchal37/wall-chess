@@ -15,6 +15,11 @@ class Mesh {
 
   Mesh translated(Vec3 d) => Mesh([for (final v in verts) v + d], tris, color);
 
+  Mesh mapVerts(Vec3 Function(Vec3) f) =>
+      Mesh([for (final v in verts) f(v)], tris, color);
+
+  Mesh withColor(Color c) => Mesh(verts, tris, c);
+
   Vec3 get centroid {
     var sum = const Vec3(0, 0, 0);
     for (final v in verts) {
