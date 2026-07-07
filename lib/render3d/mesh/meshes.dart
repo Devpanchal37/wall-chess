@@ -59,7 +59,11 @@ Color pawnColorOf(PlayerId id) => switch (id) {
 };
 
 /// Low-poly lathed pawn standing on its tile.
-Mesh pawnMesh(PlayerId id, Cell at) => Mesh.lathe(
+Mesh pawnMesh(PlayerId id, Cell at) =>
+    pawnMeshAt(id, worldOfCell(at) + const Vec3(0, kTileTop, 0));
+
+/// Pawn with its base at an arbitrary world position (used for hop frames).
+Mesh pawnMeshAt(PlayerId id, Vec3 base) => Mesh.lathe(
   profile: const [
     (0.30, 0.0),
     (0.32, 0.05),
@@ -73,7 +77,7 @@ Mesh pawnMesh(PlayerId id, Cell at) => Mesh.lathe(
     (0.0, 0.98),
   ],
   color: pawnColorOf(id),
-).translated(worldOfCell(at) + const Vec3(0, kTileTop, 0));
+).translated(base);
 
 /// Soft blob shadow under a pawn.
 Mesh shadowMesh(Cell at, double radius) => Mesh.disc(
