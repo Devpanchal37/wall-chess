@@ -52,7 +52,7 @@ void main() {
     cam.reset();
     expect(cam.azimuthDeg, 0);
     expect(cam.elevationDeg, 42);
-    expect(cam.radius, 13);
+    expect(cam.radius, 15);
   });
 
   test('ray round-trip: project then unproject hits the same world point', () {

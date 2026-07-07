@@ -12,7 +12,7 @@ import 'math/vec3.dart';
 class OrbitCamera extends ChangeNotifier {
   static const double fovYDeg = 40, near = 1, far = 100;
   static const double _elMin = 20, _elMax = 70, _rMin = 9, _rMax = 20;
-  static const double _defaultAz = 0, _defaultEl = 42, _defaultR = 13;
+  static const double _defaultAz = 0, _defaultEl = 42, _defaultR = 15;
 
   double _azimuthDeg = _defaultAz;
   double _elevationDeg = _defaultEl;
