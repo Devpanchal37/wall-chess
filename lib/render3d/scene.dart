@@ -20,9 +20,19 @@ class SceneObject {
 }
 
 /// GameState → display list. Pure function of the state; never mutates it.
+/// Board layers get strictly decreasing biases (felt < base < tiles) so the
+/// big base quad can never overpaint tiles that lie beyond its centroid.
 List<SceneObject> buildScene(GameState s) => [
   for (final (mesh, label) in boardMeshes())
-    SceneObject(mesh, sortBias: -1e9, label: label),
+    SceneObject(
+      mesh,
+      sortBias: switch (label) {
+        'felt' => -3e9,
+        'base' => -2e9,
+        _ => -1e9, // tiles
+      },
+      label: label,
+    ),
   for (final p in s.players)
     SceneObject(
       shadowMesh(p.pawn, 0.34),
