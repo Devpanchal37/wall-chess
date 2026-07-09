@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wall_chess/ai/ai_level.dart';
+import 'package:wall_chess/ai/ai_service.dart';
 import 'package:wall_chess/core/cell.dart';
 import 'package:wall_chess/core/game_config.dart';
 import 'package:wall_chess/core/game_engine.dart';
 import 'package:wall_chess/core/player.dart';
 import 'package:wall_chess/core/wall.dart';
+import 'package:wall_chess/ui/board_viewport.dart';
 import 'package:wall_chess/ui/game/game_screen.dart';
 import 'package:wall_chess/ui/game/game_session_controller.dart';
 import 'package:wall_chess/ui/strings.dart';
@@ -83,6 +88,29 @@ void main() {
     await t.pumpAndSettle();
     expect(c.state.walls, contains(Wall.parse('b2h')));
     expect(c.state.playerById(PlayerId.p1).wallsLeft, 9);
+  });
+
+  testWidgets('thinking chip shows and board taps are ignored during AI turn', (
+    t,
+  ) async {
+    final blocker = Completer<AiMoveResult>();
+    final c = GameSessionController.vsAi(
+      initial: GameEngine.newGame(const GameConfig(playerCount: 2)),
+      aiLevel: AiLevel.easy,
+      aiSeat: PlayerId.p2,
+      aiMoveProvider: (s, l, {seed = 0, timeBudgetMs = 1000}) => blocker.future,
+    );
+    await t.pumpWidget(wrap(c));
+    c.tapCell(Cell.parse('e1'));
+    c.tapCell(Cell.parse('e2')); // human move → AI's turn begins
+    await t.pump();
+    expect(find.byKey(const Key('thinkingChip')), findsOneWidget);
+    final histBefore = c.state.history.length;
+    await t.tapAt(t.getCenter(find.byType(BoardViewport)));
+    expect(c.state.history.length, histBefore, reason: 'taps ignored');
+    blocker.complete(AiService.computeInline(c.state, AiLevel.easy));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('thinkingChip')), findsNothing);
   });
 
   testWidgets('win overlay appears with winner text; rematch resets', (

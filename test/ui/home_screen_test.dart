@@ -15,7 +15,7 @@ import 'package:wall_chess/ui/home_screen.dart';
 Widget app() => MaterialApp(home: HomeScreen(store: SaveGameStore()));
 
 void main() {
-  testWidgets('no save: Play visible, no resume banner; Play opens the game', (
+  testWidgets('Play opens the setup sheet, then Start opens the game', (
     t,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -23,6 +23,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('resume')), findsNothing);
     await t.tap(find.byKey(const Key('play')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('startGame')), findsOneWidget);
+    await t.tap(find.byKey(const Key('modePass'))); // deterministic: no AI
+    await t.pump();
+    await t.tap(find.byKey(const Key('startGame')));
     await t.pumpAndSettle();
     expect(find.byType(GameScreen), findsOneWidget);
   });

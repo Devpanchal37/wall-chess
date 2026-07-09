@@ -11,6 +11,18 @@ class Strings {
   static const cancelWall = 'Cancel';
   static const rematch = 'Rematch';
   static const home = 'Home';
+  static const vsAi = 'vs Computer';
+  static const passAndPlay = 'Pass & Play';
+  static const easy = 'Easy';
+  static const medium = 'Medium';
+  static const hard = 'Hard';
+  static const youFirst = 'You first';
+  static const aiFirst = 'Computer first';
+  static const start = 'Start';
+  static const thinking = 'thinking…';
+  static const computer = 'Computer';
+  static const difficulty = 'Difficulty';
+  static const opponent = 'Opponent';
 
   static String playerName(PlayerId id) => switch (id) {
     PlayerId.p1 => 'Red',
