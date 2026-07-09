@@ -1,0 +1,6 @@
+# Slow AI tests (Hard search, strength round-robins) are skipped by default so
+# the normal `flutter test` stays fast. Run them explicitly with:
+#   flutter test --run-skipped --tags slow
+tags:
+  slow:
+    skip: "slow: run with `flutter test --run-skipped --tags slow`"

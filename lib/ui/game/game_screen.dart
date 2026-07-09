@@ -90,23 +90,51 @@ class _GameScreenState extends State<GameScreen>
       backgroundColor: WoodTheme.bgBottom,
       body: Stack(
         children: [
-          BoardViewport(
-            model: _model(),
-            wallMode: c.phase == SessionPhase.wallGhost,
-            onCellTap: c.tapCell,
-            onGhostMove: c.moveGhost,
+          IgnorePointer(
+            ignoring: c.thinking, // board is inert while the AI moves
+            child: BoardViewport(
+              model: _model(),
+              wallMode: c.phase == SessionPhase.wallGhost,
+              onCellTap: c.tapCell,
+              onGhostMove: c.moveGhost,
+            ),
           ),
           SafeArea(
             child: Column(
               children: [
                 _topHud(),
-                if (!over) _turnBanner(),
+                if (c.thinking) _thinkingChip(),
+                if (!over && !c.thinking) _turnBanner(),
                 const Spacer(),
                 if (!over) _bottomBar(),
               ],
             ),
           ),
           if (over) _winOverlay(),
+        ],
+      ),
+    );
+  }
+
+  Widget _thinkingChip() {
+    return Container(
+      key: const Key('thinkingChip'),
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white54,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 12,
+            height: 12,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+          Text('${Strings.computer} ${Strings.thinking}'),
         ],
       ),
     );

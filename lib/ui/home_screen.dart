@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../core/game_config.dart';
 import '../core/game_engine.dart';
 import '../core/game_state.dart';
+import '../core/player.dart';
 import '../persistence/save_game_store.dart';
 import 'game/game_screen.dart';
 import 'game/game_session_controller.dart';
+import 'setup_sheet.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -31,18 +33,25 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Future<void> _open(GameState initial) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => GameScreen(
-          controller: GameSessionController(
+  Future<void> _play() async {
+    final setup = await SetupSheet.show(context);
+    if (setup == null || !mounted) return;
+    final initial = GameEngine.newGame(const GameConfig(playerCount: 2));
+    final controller = setup.vsAi
+        ? GameSessionController.vsAi(
             initial: initial,
+            aiLevel: setup.level,
+            aiSeat: setup.humanFirst ? PlayerId.p2 : PlayerId.p1,
             store: widget.store,
-          ),
-        ),
-      ),
+          )
+        : GameSessionController(initial: initial, store: widget.store);
+    await _openController(controller);
+  }
+
+  Future<void> _openController(GameSessionController controller) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => GameScreen(controller: controller)),
     );
-    // Back on home: refresh the resume banner.
     final s = await widget.store?.load();
     if (mounted) setState(() => _resumable = s);
   }
@@ -73,15 +82,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     vertical: 16,
                   ),
                 ),
-                onPressed: () =>
-                    _open(GameEngine.newGame(const GameConfig(playerCount: 2))),
+                onPressed: _play,
                 child: Text(Strings.play, style: const TextStyle(fontSize: 20)),
               ),
               if (_resumable != null) ...[
                 const SizedBox(height: 16),
                 OutlinedButton(
                   key: const Key('resume'),
-                  onPressed: () => _open(_resumable!),
+                  onPressed: () => _openController(
+                    GameSessionController(
+                      initial: _resumable!,
+                      store: widget.store,
+                    ),
+                  ),
                   child: Text(Strings.resume),
                 ),
               ],
