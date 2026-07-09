@@ -23,6 +23,11 @@ class Strings {
   static const computer = 'Computer';
   static const difficulty = 'Difficulty';
   static const opponent = 'Opponent';
+  static const leaveTitle = 'Leave game?';
+  static const leaveBody =
+      'Your game is saved — you can resume it from the home screen.';
+  static const leave = 'Leave';
+  static const stay = 'Keep playing';
 
   static String playerName(PlayerId id) => switch (id) {
     PlayerId.p1 => 'Red',

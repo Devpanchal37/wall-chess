@@ -83,39 +83,80 @@ class _GameScreenState extends State<GameScreen>
     );
   }
 
+  /// Leaves to Home, confirming first if a game is in progress (the game is
+  /// auto-saved, so leaving is non-destructive — docs/ux-flows.md).
+  Future<void> _attemptLeave() async {
+    if (c.phase != SessionPhase.gameOver) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          key: const Key('leaveDialog'),
+          title: Text(Strings.leaveTitle),
+          content: Text(Strings.leaveBody),
+          actions: [
+            TextButton(
+              key: const Key('stay'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(Strings.stay),
+            ),
+            FilledButton(
+              key: const Key('leaveConfirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(Strings.leave),
+            ),
+          ],
+        ),
+      );
+      if (leave != true) return;
+    }
+    // Direct pop bypasses this screen's PopScope (which we use to intercept
+    // system-back); maybePop would just re-trigger the interception.
+    if (mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final over = c.phase == SessionPhase.gameOver;
-    return Scaffold(
-      backgroundColor: WoodTheme.bgBottom,
-      body: Stack(
-        children: [
-          IgnorePointer(
-            ignoring: c.thinking, // board is inert while the AI moves
-            child: BoardViewport(
-              model: _model(),
-              wallMode: c.phase == SessionPhase.wallGhost,
-              // Auto-face the active player only in pass-and-play; in vs-AI the
-              // human keeps their chosen angle.
-              facingSeat: c.isVsAi ? null : c.state.toMove,
-              onCellTap: c.tapCell,
-              onGhostMove: c.moveGhost,
-              onWallConfirm: c.confirmGhost,
+    return PopScope(
+      // Free to leave once the game is over; otherwise intercept the Android
+      // system-back to confirm first.
+      canPop: over,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _attemptLeave();
+      },
+      child: Scaffold(
+        backgroundColor: WoodTheme.bgBottom,
+        body: Stack(
+          children: [
+            IgnorePointer(
+              ignoring: c.thinking, // board is inert while the AI moves
+              child: BoardViewport(
+                model: _model(),
+                wallMode: c.phase == SessionPhase.wallGhost,
+                // Auto-face the active player only in pass-and-play; in vs-AI
+                // the human keeps their chosen angle.
+                facingSeat: c.isVsAi ? null : c.state.toMove,
+                onCellTap: c.tapCell,
+                onGhostMove: c.moveGhost,
+                onWallConfirm: c.confirmGhost,
+              ),
             ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                _topHud(),
-                if (c.thinking) _thinkingChip(),
-                if (!over && !c.thinking) _turnBanner(),
-                const Spacer(),
-                if (!over) _bottomBar(),
-              ],
+            SafeArea(
+              child: Column(
+                children: [
+                  _topHud(),
+                  if (c.thinking) _thinkingChip(),
+                  if (!over && !c.thinking) _turnBanner(),
+                  const Spacer(),
+                  if (!over) _bottomBar(),
+                ],
+              ),
             ),
-          ),
-          if (over) _winOverlay(),
-        ],
+            if (over) _winOverlay(),
+          ],
+        ),
       ),
     );
   }
@@ -146,9 +187,15 @@ class _GameScreenState extends State<GameScreen>
 
   Widget _topHud() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Row(
         children: [
+          IconButton(
+            key: const Key('back'),
+            tooltip: Strings.home,
+            icon: const Icon(Icons.arrow_back),
+            onPressed: _attemptLeave,
+          ),
           _playerChip(c.state.players.first),
           const Spacer(),
           _playerChip(c.state.players.last),
