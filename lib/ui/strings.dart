@@ -29,6 +29,7 @@ class Strings {
   static const leave = 'Leave';
   static const stay = 'Keep playing';
   static const theme = 'Theme';
+  static const howToPlay = 'How to Play';
 
   static String playerName(PlayerId id) => switch (id) {
     PlayerId.p1 => 'Red',
