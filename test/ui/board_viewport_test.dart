@@ -67,4 +67,22 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('double-tap reset while facing p2 animates without error', (
+    t,
+  ) async {
+    // Regression: double-tap used to snap to p1's angle with no animation.
+    await t.pumpWidget(
+      host(BoardViewport(model: model(), facingSeat: PlayerId.p2)),
+    );
+    await t.pumpAndSettle(); // let any initial swoop finish
+    final center = t.getCenter(find.byType(BoardViewport));
+    await t.tapAt(center);
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tapAt(center); // double-tap → reset
+    await t.pump(); // first animation frame
+    await t.pump(const Duration(milliseconds: 250)); // mid-animation
+    await t.pumpAndSettle(); // completes
+    expect(t.takeException(), isNull);
+  });
 }

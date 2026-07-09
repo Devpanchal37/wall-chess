@@ -29,11 +29,13 @@ double shortestAngleDeltaDeg(double from, double to) {
 class OrbitCamera extends ChangeNotifier {
   static const double fovYDeg = 40, near = 1, far = 100;
   static const double _elMin = 20, _elMax = 70, _rMin = 9, _rMax = 20;
-  static const double _defaultAz = 0, _defaultEl = 42, _defaultR = 15;
+  static const double defaultAzimuthDeg = 0,
+      defaultElevationDeg = 42,
+      defaultRadius = 15;
 
-  double _azimuthDeg = _defaultAz;
-  double _elevationDeg = _defaultEl;
-  double _radius = _defaultR;
+  double _azimuthDeg = defaultAzimuthDeg;
+  double _elevationDeg = defaultElevationDeg;
+  double _radius = defaultRadius;
   final Vec3 target = const Vec3(0, 0, 0);
 
   double get azimuthDeg => _azimuthDeg;
@@ -63,20 +65,24 @@ class OrbitCamera extends ChangeNotifier {
     notifyListeners();
   }
 
-  void reset() {
-    _azimuthDeg = _defaultAz;
-    _elevationDeg = _defaultEl;
-    _radius = _defaultR;
+  void reset() =>
+      setPose(az: defaultAzimuthDeg, el: defaultElevationDeg, r: defaultRadius);
+
+  /// Sets any subset of the pose (azimuth normalized, elevation and radius
+  /// clamped); omitted fields are left unchanged. Notifies once.
+  void setPose({double? az, double? el, double? r}) {
+    if (az != null) {
+      _azimuthDeg = az % 360;
+      if (_azimuthDeg < 0) _azimuthDeg += 360;
+    }
+    if (el != null) _elevationDeg = el.clamp(_elMin, _elMax);
+    if (r != null) _radius = r.clamp(_rMin, _rMax);
     notifyListeners();
   }
 
   /// Sets the horizontal viewing angle only (elevation and zoom untouched) —
   /// the target for pass-and-play seat facing.
-  void faceAzimuth(double deg) {
-    _azimuthDeg = deg % 360;
-    if (_azimuthDeg < 0) _azimuthDeg += 360;
-    notifyListeners();
-  }
+  void faceAzimuth(double deg) => setPose(az: deg);
 
   Mat4 viewMatrix() => Mat4.lookAt(eye, target, const Vec3(0, 1, 0));
 

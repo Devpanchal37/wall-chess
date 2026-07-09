@@ -18,6 +18,24 @@ void main() {
     expect(shortestAngleDeltaDeg(0, 270), -90); // 270 == -90 the short way
   });
 
+  test('setPose sets az/el/r with normalization and clamping', () {
+    final cam = OrbitCamera();
+    cam.setPose(az: -90, el: 200, r: 999);
+    expect(cam.azimuthDeg, 270); // normalized into 0..360
+    expect(cam.elevationDeg, 70); // clamped to max
+    expect(cam.radius, 20); // clamped to max
+    cam.setPose(el: -10, r: 1);
+    expect(cam.elevationDeg, 20); // clamped to min
+    expect(cam.radius, 9); // clamped to min
+    expect(cam.azimuthDeg, 270, reason: 'omitted fields are unchanged');
+  });
+
+  test('exposes the default pose constants', () {
+    expect(OrbitCamera.defaultAzimuthDeg, 0);
+    expect(OrbitCamera.defaultElevationDeg, 42);
+    expect(OrbitCamera.defaultRadius, 15);
+  });
+
   test('faceAzimuth sets a normalized azimuth and notifies', () {
     final cam = OrbitCamera();
     var notified = 0;
