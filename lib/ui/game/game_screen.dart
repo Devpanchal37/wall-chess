@@ -24,7 +24,7 @@ class _GameScreenState extends State<GameScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _anim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 320),
+    duration: const Duration(milliseconds: 500), // gentler, more tactile motion
   );
   int _seenSeq = 0;
 
@@ -95,8 +95,12 @@ class _GameScreenState extends State<GameScreen>
             child: BoardViewport(
               model: _model(),
               wallMode: c.phase == SessionPhase.wallGhost,
+              // Auto-face the active player only in pass-and-play; in vs-AI the
+              // human keeps their chosen angle.
+              facingSeat: c.isVsAi ? null : c.state.toMove,
               onCellTap: c.tapCell,
               onGhostMove: c.moveGhost,
+              onWallConfirm: c.confirmGhost,
             ),
           ),
           SafeArea(
