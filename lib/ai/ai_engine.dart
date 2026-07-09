@@ -34,13 +34,15 @@ class AiEngine {
     int timeBudgetMs = 1000,
   }) => chooseScored(s, level, seed: seed, timeBudgetMs: timeBudgetMs).move;
 
+  /// [maxDepth] forces a deterministic fixed-depth search for Hard (used by
+  /// tests); when null, Hard uses iterative deepening under [timeBudgetMs].
   static ScoredMove chooseScored(
     GameState s,
     AiLevel level, {
     int seed = 0,
     int timeBudgetMs = 1000,
     Stopwatch? clock,
-    int budgetOverrideMs = -1,
+    int? maxDepth,
   }) {
     switch (level) {
       case AiLevel.easy:
@@ -49,12 +51,8 @@ class AiEngine {
       case AiLevel.medium:
         return _searchRoot(s, 2, Random(seed));
       case AiLevel.hard:
-        return _iterativeDeepening(
-          s,
-          Random(seed),
-          timeBudgetMs,
-          clock ?? Stopwatch(),
-        );
+        if (maxDepth != null) return _searchRoot(s, maxDepth, Random(seed));
+        return _iterativeDeepening(s, seed, timeBudgetMs, clock ?? Stopwatch());
     }
   }
 
@@ -91,7 +89,13 @@ class AiEngine {
 
   // --- Medium / Hard shared search -----------------------------------------
 
-  static ScoredMove _searchRoot(GameState s, int depth, Random rng) {
+  static ScoredMove _searchRoot(
+    GameState s,
+    int depth,
+    Random rng, [
+    Stopwatch? clock,
+    int deadlineMs = 0,
+  ]) {
     final me = s.toMove;
     var alpha = -_inf;
     const beta = _inf;
@@ -101,7 +105,7 @@ class AiEngine {
       final child = (GameEngine.tryApply(s, m) as Applied).state;
       final score = child.winner != null
           ? (child.winner == me ? Evaluator.win : -Evaluator.win)
-          : -_negamax(child, depth - 1, -beta, -alpha);
+          : -_negamax(child, depth - 1, -beta, -alpha, clock, deadlineMs);
       if (score > bestScore) {
         bestScore = score;
         best
@@ -117,8 +121,20 @@ class AiEngine {
 
   /// Negamax with alpha-beta. Value is from `s.toMove`'s perspective.
   /// Terminal children are scored directly (the engine keeps toMove == winner
-  /// after a win, so we never recurse into terminal nodes).
-  static int _negamax(GameState s, int depth, int alpha, int beta) {
+  /// after a win, so we never recurse into terminal nodes). When [clock] is
+  /// non-null, throws [_TimeUp] once the deadline passes so an in-progress
+  /// deepening iteration can be abandoned with bounded overshoot.
+  static int _negamax(
+    GameState s,
+    int depth,
+    int alpha,
+    int beta, [
+    Stopwatch? clock,
+    int deadlineMs = 0,
+  ]) {
+    if (clock != null && clock.elapsedMilliseconds >= deadlineMs) {
+      throw const _TimeUp();
+    }
     if (depth == 0) return Evaluator.score(s, s.toMove);
     final me = s.toMove;
     var best = -_inf - 1;
@@ -126,7 +142,7 @@ class AiEngine {
       final child = (GameEngine.tryApply(s, m) as Applied).state;
       final score = child.winner != null
           ? (child.winner == me ? Evaluator.win : -Evaluator.win)
-          : -_negamax(child, depth - 1, -beta, -alpha);
+          : -_negamax(child, depth - 1, -beta, -alpha, clock, deadlineMs);
       if (score > best) best = score;
       if (best > alpha) alpha = best;
       if (alpha >= beta) break; // prune
@@ -187,15 +203,21 @@ class AiEngine {
 
   static ScoredMove _iterativeDeepening(
     GameState s,
-    Random rng,
+    int seed,
     int budgetMs,
     Stopwatch clock,
   ) {
     if (!clock.isRunning) clock.start();
-    var result = _searchRoot(s, 2, Random(rng.nextInt(1 << 30)));
-    for (var depth = 3; depth <= 6; depth++) {
+    // Depth 2 always completes (no abort) so we always have a legal move.
+    var result = _searchRoot(s, 2, Random(seed));
+    if (result.score >= Evaluator.win) return result;
+    for (var depth = 3; depth <= 8; depth++) {
       if (clock.elapsedMilliseconds >= budgetMs) break;
-      result = _searchRoot(s, depth, Random(rng.nextInt(1 << 30)));
+      try {
+        result = _searchRoot(s, depth, Random(seed), clock, budgetMs);
+      } on _TimeUp {
+        break; // discard the partial iteration, keep last completed depth
+      }
       if (result.score >= Evaluator.win) break; // proven win, stop early
     }
     return result;
@@ -203,4 +225,9 @@ class AiEngine {
 
   static PlayerId _opponent(GameState s) =>
       s.config.seatOrder.firstWhere((id) => id != s.toMove);
+}
+
+/// Thrown by the search when the time budget is exhausted mid-iteration.
+class _TimeUp implements Exception {
+  const _TimeUp();
 }
