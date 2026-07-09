@@ -46,8 +46,10 @@ class _BoardViewportState extends State<BoardViewport>
     vsync: this,
     duration: const Duration(milliseconds: 500),
   );
-  double _swoopStart = 0;
-  double _swoopDelta = 0;
+  // Interpolated pose for the current animation.
+  double _azStart = 0, _azDelta = 0;
+  double _elStart = 0, _elEnd = 0;
+  double _rStart = 0, _rEnd = 0;
   double _lastScale = 1;
   Size _size = Size.zero;
 
@@ -56,7 +58,11 @@ class _BoardViewportState extends State<BoardViewport>
     super.initState();
     _swoop.addListener(() {
       final t = Curves.easeInOutCubic.transform(_swoop.value);
-      _camera.faceAzimuth(_swoopStart + _swoopDelta * t);
+      _camera.setPose(
+        az: _azStart + _azDelta * t,
+        el: _elStart + (_elEnd - _elStart) * t,
+        r: _rStart + (_rEnd - _rStart) * t,
+      );
     });
   }
 
@@ -64,17 +70,43 @@ class _BoardViewportState extends State<BoardViewport>
   void didUpdateWidget(BoardViewport old) {
     super.didUpdateWidget(old);
     final seat = widget.facingSeat;
-    if (seat != null && seat != old.facingSeat) _swoopTo(seat);
+    // Turn changed: swoop the azimuth to the new seat (zoom/tilt untouched).
+    if (seat != null && seat != old.facingSeat) {
+      _animateTo(azTarget: seatAzimuthDeg(seat));
+    }
   }
 
-  void _swoopTo(PlayerId seat) {
-    _swoopStart = _camera.azimuthDeg;
-    _swoopDelta = shortestAngleDeltaDeg(
-      _camera.azimuthDeg,
-      seatAzimuthDeg(seat),
-    );
-    if (_swoopDelta.abs() < 0.5) return; // already facing the seat
+  /// Animates the camera to a target pose over 500ms (shortest way around for
+  /// azimuth). Omitted el/r hold their current value.
+  void _animateTo({
+    required double azTarget,
+    double? elTarget,
+    double? rTarget,
+  }) {
+    _azStart = _camera.azimuthDeg;
+    _azDelta = shortestAngleDeltaDeg(_camera.azimuthDeg, azTarget);
+    _elStart = _camera.elevationDeg;
+    _elEnd = elTarget ?? _camera.elevationDeg;
+    _rStart = _camera.radius;
+    _rEnd = rTarget ?? _camera.radius;
+    if (_azDelta.abs() < 0.5 &&
+        (_elEnd - _elStart).abs() < 0.5 &&
+        (_rEnd - _rStart).abs() < 0.5) {
+      return; // already there
+    }
     _swoop.forward(from: 0);
+  }
+
+  /// Double-tap reset: re-centre tilt and zoom, and face the ACTIVE seat in
+  /// pass-and-play (so it never snaps back to Player 1). Always animated.
+  void _resetView() {
+    _animateTo(
+      azTarget: widget.facingSeat != null
+          ? seatAzimuthDeg(widget.facingSeat!)
+          : OrbitCamera.defaultAzimuthDeg,
+      elTarget: OrbitCamera.defaultElevationDeg,
+      rTarget: OrbitCamera.defaultRadius,
+    );
   }
 
   @override
@@ -105,7 +137,7 @@ class _BoardViewportState extends State<BoardViewport>
             if (widget.wallMode) {
               widget.onWallConfirm?.call(); // double-tap places the wall
             } else {
-              _camera.reset();
+              _resetView(); // animated; faces the active seat
             }
           },
           onTapUp: (d) {
