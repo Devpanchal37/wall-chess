@@ -3,8 +3,25 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/player.dart';
 import 'math/mat4.dart';
 import 'math/vec3.dart';
+
+/// Azimuth (degrees) from which a seat views the board head-on — its home row
+/// nearest the camera. Used for pass-and-play auto-facing (docs/ux-flows.md).
+double seatAzimuthDeg(PlayerId id) => switch (id) {
+  PlayerId.p1 => 0,
+  PlayerId.p2 => 180,
+  PlayerId.p3 => 90,
+  PlayerId.p4 => 270,
+};
+
+/// Smallest signed rotation in degrees (-180..180] turning [from] into [to],
+/// so a swoop always takes the short way around.
+double shortestAngleDeltaDeg(double from, double to) {
+  final d = (to - from) % 360;
+  return d > 180 ? d - 360 : d;
+}
 
 /// Orbit camera around the board center (docs/lld-renderer.md Camera section).
 /// Elevation clamped 20–70°, radius 9–20, fov 40°. Notifies on any change so
@@ -50,6 +67,14 @@ class OrbitCamera extends ChangeNotifier {
     _azimuthDeg = _defaultAz;
     _elevationDeg = _defaultEl;
     _radius = _defaultR;
+    notifyListeners();
+  }
+
+  /// Sets the horizontal viewing angle only (elevation and zoom untouched) —
+  /// the target for pass-and-play seat facing.
+  void faceAzimuth(double deg) {
+    _azimuthDeg = deg % 360;
+    if (_azimuthDeg < 0) _azimuthDeg += 360;
     notifyListeners();
   }
 
