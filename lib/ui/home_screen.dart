@@ -7,6 +7,7 @@ import '../core/player.dart';
 import '../persistence/save_game_store.dart';
 import 'game/game_screen.dart';
 import 'game/game_session_controller.dart';
+import 'how_to_play_screen.dart';
 import 'setup_sheet.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -71,6 +72,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (picked != null) widget.onThemeChanged?.call(picked);
   }
 
+  void _openHowToPlay() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => HowToPlayScreen(theme: widget.theme)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,6 +120,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Text(
                       Strings.play,
                       style: const TextStyle(fontSize: 20),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    key: const Key('howToPlay'),
+                    onPressed: _openHowToPlay,
+                    icon: Icon(Icons.help_outline, color: widget.theme.uiText),
+                    label: Text(
+                      Strings.howToPlay,
+                      style: TextStyle(color: widget.theme.uiText),
                     ),
                   ),
                   if (_resumable != null) ...[
