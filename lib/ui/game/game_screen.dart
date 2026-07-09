@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/move.dart';
@@ -33,6 +35,13 @@ class _GameScreenState extends State<GameScreen>
   );
   int _seenSeq = 0;
 
+  /// Which seat the board is currently facing. Lags [c.state.toMove] on purpose:
+  /// it updates only AFTER the move animation lands (+ a short beat), so the
+  /// piece finishes hopping before the board rotates to the next player.
+  PlayerId? _facingSeat;
+  Timer? _facingTimer;
+  static const _facingGap = Duration(milliseconds: 220);
+
   GameSessionController get c => widget.controller;
 
   @override
@@ -40,22 +49,55 @@ class _GameScreenState extends State<GameScreen>
     super.initState();
     c.addListener(_onSession);
     _anim.addListener(() => setState(() {}));
+    _anim.addStatusListener(_onAnimStatus);
     _seenSeq = c.animSeq;
+    _facingSeat = _targetSeat();
   }
 
   @override
   void dispose() {
+    _facingTimer?.cancel();
     c.removeListener(_onSession);
     _anim.dispose();
     super.dispose();
   }
 
+  PlayerId? _targetSeat() => c.isVsAi ? null : c.state.toMove;
+
   void _onSession() {
     if (c.animSeq != _seenSeq) {
+      final animate = c.animSeq > _seenSeq; // a move was applied (not a reset)
       _seenSeq = c.animSeq;
-      if (c.animSeq > 0) _anim.forward(from: 0);
+      if (animate) {
+        // A hop/rise plays now; the board keeps facing the mover until it lands
+        // (see _onAnimStatus). Don't touch _facingSeat here.
+        _anim.forward(from: 0);
+      } else {
+        _syncFacingNow(); // rematch reset animSeq to 0
+      }
+    } else {
+      _syncFacingNow(); // undo / selection / ghost — no hop to wait for
     }
     setState(() {});
+  }
+
+  /// After a move lands, wait a beat then rotate to the next player.
+  void _onAnimStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _facingTimer?.cancel();
+    _facingTimer = Timer(_facingGap, () {
+      if (!mounted) return;
+      final target = _targetSeat();
+      if (target != _facingSeat) setState(() => _facingSeat = target);
+    });
+  }
+
+  void _syncFacingNow() {
+    final target = _targetSeat();
+    if (target != _facingSeat) {
+      _facingTimer?.cancel();
+      _facingSeat = target;
+    }
   }
 
   RenderModel _model() {
@@ -141,9 +183,9 @@ class _GameScreenState extends State<GameScreen>
               child: BoardViewport(
                 model: _model(),
                 wallMode: c.phase == SessionPhase.wallGhost,
-                // Auto-face the active player only in pass-and-play; in vs-AI
-                // the human keeps their chosen angle.
-                facingSeat: c.isVsAi ? null : c.state.toMove,
+                // Lagged so the board rotates only after the move lands
+                // (pass-and-play only; null in vs-AI keeps the human's angle).
+                facingSeat: _facingSeat,
                 onCellTap: c.tapCell,
                 onGhostMove: c.moveGhost,
                 onWallConfirm: c.confirmGhost,
