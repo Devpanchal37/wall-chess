@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../ai/ai_level.dart';
 import 'strings.dart';
-import 'theme.dart';
 
 /// The choices made before a game starts (docs/ux-flows.md setup sheet).
 class GameSetup {
@@ -25,7 +24,6 @@ class SetupSheet extends StatefulWidget {
   static Future<GameSetup?> show(BuildContext context) =>
       showModalBottomSheet<GameSetup>(
         context: context,
-        backgroundColor: WoodTheme.bgTop,
         builder: (_) => const SetupSheet(),
       );
 

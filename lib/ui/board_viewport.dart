@@ -172,6 +172,7 @@ class _BoardViewportState extends State<BoardViewport>
                 painter: ScenePainter(
                   objects: buildSceneFrom(widget.model),
                   camera: _camera,
+                  theme: widget.model.theme,
                 ),
               ),
             ),

@@ -2,6 +2,7 @@ import '../core/cell.dart';
 import '../core/game_state.dart';
 import '../core/player.dart';
 import '../core/wall.dart';
+import '../ui/theme.dart';
 
 /// The moving player's pawn is drawn interpolated from → to along an arc
 /// instead of at its state position (docs/lld-renderer.md PawnHop).
@@ -35,6 +36,7 @@ class RenderModel {
   final (Wall, bool)? ghost; // candidate wall + is-legal
   final PawnHop? hop;
   final WallRise? rise;
+  final GameTheme theme;
 
   const RenderModel({
     required this.state,
@@ -42,5 +44,6 @@ class RenderModel {
     this.ghost,
     this.hop,
     this.rise,
+    this.theme = GameTheme.wood,
   });
 }

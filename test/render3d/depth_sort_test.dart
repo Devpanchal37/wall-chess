@@ -11,7 +11,7 @@ SceneObject triAt(double x, double z, String label, {double bias = 0}) =>
       Mesh(
         [Vec3(x, 0.5, z), Vec3(x + 1, 0.5, z), Vec3(x, 1.5, z)],
         const [(0, 1, 2)],
-        WoodTheme.wall,
+        GameTheme.wood.wall,
       ),
       sortBias: bias,
       label: label,

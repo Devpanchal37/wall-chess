@@ -12,9 +12,14 @@ import 'game_session_controller.dart';
 /// The playable game: 3D viewport + HUD + turn banner + win overlay
 /// (docs/ux-flows.md game screen layout).
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.controller});
+  const GameScreen({
+    super.key,
+    required this.controller,
+    this.theme = GameTheme.wood,
+  });
 
   final GameSessionController controller;
+  final GameTheme theme;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -80,6 +85,7 @@ class _GameScreenState extends State<GameScreen>
       ghost: c.ghost,
       hop: hop,
       rise: rise,
+      theme: widget.theme,
     );
   }
 
@@ -127,7 +133,7 @@ class _GameScreenState extends State<GameScreen>
         if (!didPop) _attemptLeave();
       },
       child: Scaffold(
-        backgroundColor: WoodTheme.bgBottom,
+        backgroundColor: widget.theme.bgBottom,
         body: Stack(
           children: [
             IgnorePointer(
@@ -233,10 +239,10 @@ class _GameScreenState extends State<GameScreen>
   }
 
   Color _colorOf(PlayerId id) => switch (id) {
-    PlayerId.p1 => WoodTheme.pawnRed,
-    PlayerId.p2 => WoodTheme.pawnIvory,
-    PlayerId.p3 => WoodTheme.pawnBlue,
-    PlayerId.p4 => WoodTheme.pawnGreen,
+    PlayerId.p1 => widget.theme.pawnRed,
+    PlayerId.p2 => widget.theme.pawnIvory,
+    PlayerId.p3 => widget.theme.pawnBlue,
+    PlayerId.p4 => widget.theme.pawnGreen,
   };
 
   Widget _turnBanner() {

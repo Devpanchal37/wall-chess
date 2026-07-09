@@ -36,8 +36,9 @@ List<SceneObject> buildScene(GameState s) =>
 /// big base quad can never overpaint tiles that lie beyond its centroid.
 List<SceneObject> buildSceneFrom(RenderModel m) {
   final s = m.state;
+  final theme = m.theme;
   return [
-    for (final (mesh, label) in boardMeshes())
+    for (final (mesh, label) in boardMeshes(theme))
       SceneObject(
         mesh,
         sortBias: switch (label) {
@@ -49,7 +50,7 @@ List<SceneObject> buildSceneFrom(RenderModel m) {
       ),
     for (final p in s.players)
       SceneObject(
-        shadowMesh(p.pawn, 0.34),
+        shadowMesh(p.pawn, 0.34, theme),
         sortBias: -1e8,
         doubleSided: true,
         label: 'shadow',
@@ -59,29 +60,30 @@ List<SceneObject> buildSceneFrom(RenderModel m) {
         Mesh.disc(
           center: worldOfCell(c) + const Vec3(0, kTileTop + 0.006, 0),
           radius: 0.38,
-          color: WoodTheme.highlight,
+          color: theme.highlight,
         ),
         sortBias: -9e7,
         doubleSided: true,
         label: 'highlight',
       ),
     for (final w in s.walls)
-      SceneObject(_wallMeshFor(w, m.rise), label: 'wall'),
+      SceneObject(_wallMeshFor(w, m.rise, theme), label: 'wall'),
     for (final p in s.players)
-      SceneObject(_pawnMeshFor(p, m.hop), label: 'pawn:${p.id.name}'),
+      SceneObject(_pawnMeshFor(p, m.hop, theme), label: 'pawn:${p.id.name}'),
     if (m.ghost != null)
       SceneObject(
         wallMesh(
           m.ghost!.$1,
-        ).withColor(m.ghost!.$2 ? WoodTheme.ghostOk : WoodTheme.ghostBad),
+          theme,
+        ).withColor(m.ghost!.$2 ? theme.ghostOk : theme.ghostBad),
         sortBias: 1e9,
         label: 'ghost',
       ),
   ];
 }
 
-Mesh _wallMeshFor(Wall w, WallRise? rise) {
-  var mesh = wallMesh(w);
+Mesh _wallMeshFor(Wall w, WallRise? rise, GameTheme theme) {
+  var mesh = wallMesh(w, theme);
   if (rise != null && rise.wall == w) {
     final t = rise.progress.clamp(0.02, 1.0);
     mesh = mesh.mapVerts((v) => Vec3(v.x, v.y * t, v.z));
@@ -89,8 +91,8 @@ Mesh _wallMeshFor(Wall w, WallRise? rise) {
   return mesh;
 }
 
-Mesh _pawnMeshFor(PlayerState p, PawnHop? hop) {
-  if (hop == null || hop.player != p.id) return pawnMesh(p.id, p.pawn);
+Mesh _pawnMeshFor(PlayerState p, PawnHop? hop, GameTheme theme) {
+  if (hop == null || hop.player != p.id) return pawnMesh(p.id, p.pawn, theme);
   final t = hop.progress.clamp(0.0, 1.0);
   final a = worldOfCell(hop.from);
   final b = worldOfCell(hop.to);
@@ -99,7 +101,7 @@ Mesh _pawnMeshFor(PlayerState p, PawnHop? hop) {
     kTileTop + 0.45 * math.sin(math.pi * t), // arc (lld-renderer PawnHop)
     a.z + (b.z - a.z) * t,
   );
-  var mesh = pawnMeshAt(p.id, base);
+  var mesh = pawnMeshAt(p.id, base, theme);
   if (t > 0.85) {
     // landing squash, recovering by t=1
     final sy = 1 - 0.15 * math.sin(math.pi * (t - 0.85) / 0.15);

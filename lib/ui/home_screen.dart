@@ -10,13 +10,21 @@ import 'game/game_session_controller.dart';
 import 'setup_sheet.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'theme_picker_sheet.dart';
 
-/// Home: title, Play, and a Resume banner when a saved game exists
-/// (docs/ux-flows.md screen map).
+/// Home: title, Play, a Resume banner when a saved game exists, and a theme
+/// picker (docs/ux-flows.md screen map).
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.store});
+  const HomeScreen({
+    super.key,
+    this.store,
+    this.theme = GameTheme.wood,
+    this.onThemeChanged,
+  });
 
   final SaveGameStore? store;
+  final GameTheme theme;
+  final ValueChanged<GameTheme>? onThemeChanged;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -50,56 +58,80 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openController(GameSessionController controller) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => GameScreen(controller: controller)),
+      MaterialPageRoute(
+        builder: (_) => GameScreen(controller: controller, theme: widget.theme),
+      ),
     );
     final s = await widget.store?.load();
     if (mounted) setState(() => _resumable = s);
   }
 
+  Future<void> _pickTheme() async {
+    final picked = await ThemePickerSheet.show(context, widget.theme);
+    if (picked != null) widget.onThemeChanged?.call(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: WoodTheme.bgTop,
+      backgroundColor: widget.theme.bgTop,
       body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                Strings.appTitle,
-                style: TextStyle(
-                  fontSize: 42,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF5B3A1E),
-                ),
+        child: Stack(
+          children: [
+            Align(
+              alignment: Alignment.topRight,
+              child: IconButton(
+                key: const Key('themeButton'),
+                tooltip: Strings.theme,
+                icon: const Icon(Icons.palette_outlined),
+                color: widget.theme.uiText,
+                onPressed: _pickTheme,
               ),
-              const SizedBox(height: 40),
-              FilledButton(
-                key: const Key('play'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 48,
-                    vertical: 16,
-                  ),
-                ),
-                onPressed: _play,
-                child: Text(Strings.play, style: const TextStyle(fontSize: 20)),
-              ),
-              if (_resumable != null) ...[
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  key: const Key('resume'),
-                  onPressed: () => _openController(
-                    GameSessionController(
-                      initial: _resumable!,
-                      store: widget.store,
+            ),
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    Strings.appTitle,
+                    style: TextStyle(
+                      fontSize: 42,
+                      fontWeight: FontWeight.bold,
+                      color: widget.theme.uiText,
                     ),
                   ),
-                  child: Text(Strings.resume),
-                ),
-              ],
-            ],
-          ),
+                  const SizedBox(height: 40),
+                  FilledButton(
+                    key: const Key('play'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 48,
+                        vertical: 16,
+                      ),
+                    ),
+                    onPressed: _play,
+                    child: Text(
+                      Strings.play,
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                  ),
+                  if (_resumable != null) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      key: const Key('resume'),
+                      onPressed: () => _openController(
+                        GameSessionController(
+                          initial: _resumable!,
+                          store: widget.store,
+                        ),
+                      ),
+                      child: Text(Strings.resume),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
