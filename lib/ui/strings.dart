@@ -28,6 +28,7 @@ class Strings {
       'Your game is saved — you can resume it from the home screen.';
   static const leave = 'Leave';
   static const stay = 'Keep playing';
+  static const theme = 'Theme';
 
   static String playerName(PlayerId id) => switch (id) {
     PlayerId.p1 => 'Red',

@@ -35,7 +35,7 @@ void main() {
     final b = Mesh.box(
       center: const Vec3(1, 2, 3),
       size: const Vec3(2, 4, 6),
-      color: WoodTheme.wall,
+      color: GameTheme.wood.wall,
     );
     expect(b.verts.length, 8);
     expect(b.tris.length, 12);
@@ -51,7 +51,7 @@ void main() {
         (0.1, 0.7),
         (0.0, 0.9),
       ],
-      color: WoodTheme.pawnRed,
+      color: GameTheme.wood.pawnRed,
     );
     expect(p.tris.length, greaterThan(80));
     for (final v in p.verts) {
@@ -67,8 +67,8 @@ void main() {
           vals.reduce((a, b) => a < b ? a : b);
     }
 
-    final h = wallMesh(Wall.parse('e4h'));
-    final v = wallMesh(Wall.parse('e4v'));
+    final h = wallMesh(Wall.parse('e4h'), GameTheme.wood);
+    final v = wallMesh(Wall.parse('e4v'), GameTheme.wood);
     expect(
       extent(h, (p) => Vec3(p.x, 0, 0)),
       greaterThan(extent(h, (p) => Vec3(0, 0, p.z))),
@@ -80,10 +80,10 @@ void main() {
   });
 
   test('pawn colors by seat', () {
-    expect(pawnColorOf(PlayerId.p1), WoodTheme.pawnRed);
-    expect(pawnColorOf(PlayerId.p2), WoodTheme.pawnIvory);
-    expect(pawnColorOf(PlayerId.p3), WoodTheme.pawnBlue);
-    expect(pawnColorOf(PlayerId.p4), WoodTheme.pawnGreen);
+    expect(pawnColorOf(PlayerId.p1, GameTheme.wood), GameTheme.wood.pawnRed);
+    expect(pawnColorOf(PlayerId.p2, GameTheme.wood), GameTheme.wood.pawnIvory);
+    expect(pawnColorOf(PlayerId.p3, GameTheme.wood), GameTheme.wood.pawnBlue);
+    expect(pawnColorOf(PlayerId.p4, GameTheme.wood), GameTheme.wood.pawnGreen);
   });
 
   test('buildScene: felt+base+81 tiles+2 walls+2 pawns+2 shadows', () {

@@ -23,9 +23,13 @@ List<SceneObject> sortedByDepth(List<SceneObject> objs, OrbitCamera cam) {
 class ScenePainter extends CustomPainter {
   final List<SceneObject> objects;
   final OrbitCamera camera;
+  final GameTheme theme;
 
-  ScenePainter({required this.objects, required this.camera})
-    : super(repaint: camera);
+  ScenePainter({
+    required this.objects,
+    required this.camera,
+    this.theme = GameTheme.wood,
+  }) : super(repaint: camera);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -34,8 +38,8 @@ class ScenePainter extends CustomPainter {
       rect,
       Paint()
         ..shader = ui.Gradient.linear(rect.topCenter, rect.bottomCenter, [
-          WoodTheme.bgTop,
-          WoodTheme.bgBottom,
+          theme.bgTop,
+          theme.bgBottom,
         ]),
     );
 
@@ -52,9 +56,9 @@ class ScenePainter extends CustomPainter {
         final pa = screen[ia], pb = screen[ib], pc = screen[ic];
         if (pa == null || pb == null || pc == null) continue;
         final lambert =
-            (WoodTheme.ambient +
-                    WoodTheme.diffuse *
-                        math.max(0.0, n.normalized.dot(WoodTheme.lightDir)))
+            (Shading.ambient +
+                    Shading.diffuse *
+                        math.max(0.0, n.normalized.dot(Shading.lightDir)))
                 .clamp(0.0, 1.0);
         final argb = mesh.color.toARGB32();
         final shaded =
@@ -80,5 +84,5 @@ class ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant ScenePainter old) =>
-      old.objects != objects || old.camera != camera;
+      old.objects != objects || old.camera != camera || old.theme != theme;
 }

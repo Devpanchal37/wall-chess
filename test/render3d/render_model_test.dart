@@ -29,7 +29,7 @@ void main() {
       ),
       isTrue,
     );
-    expect(hl.first.mesh.color, WoodTheme.highlight);
+    expect(hl.first.mesh.color, GameTheme.wood.highlight);
   });
 
   test('ghost wall: color by validity, drawn last', () {
@@ -41,11 +41,11 @@ void main() {
     );
     expect(
       ok.singleWhere((o) => o.label == 'ghost').mesh.color,
-      WoodTheme.ghostOk,
+      GameTheme.wood.ghostOk,
     );
     expect(
       bad.singleWhere((o) => o.label == 'ghost').mesh.color,
-      WoodTheme.ghostBad,
+      GameTheme.wood.ghostBad,
     );
     final sorted = sortedByDepth(ok, OrbitCamera());
     expect(sorted.last.label, 'ghost');
