@@ -1,5 +1,5 @@
 name: wall_chess
-description: "A new Flutter project."
+description: "A 3D Quoridor (wall chess) board game for Android with vs-AI and pass-and-play, built in Flutter with a custom Dart 3D renderer."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

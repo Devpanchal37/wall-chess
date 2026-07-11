@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Internal working docs — kept locally, not published
+/the design notes
+/docs/
