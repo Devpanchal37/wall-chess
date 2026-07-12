@@ -18,10 +18,15 @@ class GameScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.theme = GameTheme.wood,
+    this.names = const {},
   });
 
   final GameSessionController controller;
   final GameTheme theme;
+
+  /// Custom display name per seat (pass-and-play). Falls back to the default
+  /// color names when a seat is absent.
+  final Map<PlayerId, String> names;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -267,7 +272,7 @@ class _GameScreenState extends State<GameScreen>
           CircleAvatar(radius: 7, backgroundColor: _colorOf(p.id)),
           const SizedBox(width: 6),
           Text(
-            Strings.playerName(p.id),
+            _name(p.id),
             style: TextStyle(
               fontWeight: active ? FontWeight.bold : FontWeight.normal,
             ),
@@ -287,6 +292,8 @@ class _GameScreenState extends State<GameScreen>
     PlayerId.p4 => widget.theme.pawnGreen,
   };
 
+  String _name(PlayerId id) => widget.names[id] ?? Strings.playerName(id);
+
   Widget _turnBanner() {
     return Container(
       margin: const EdgeInsets.only(top: 4),
@@ -296,7 +303,7 @@ class _GameScreenState extends State<GameScreen>
         borderRadius: BorderRadius.circular(14),
       ),
       child: Text(
-        Strings.turnOf(Strings.playerName(c.state.toMove)),
+        Strings.turnOf(_name(c.state.toMove)),
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
     );
@@ -350,7 +357,7 @@ class _GameScreenState extends State<GameScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            Strings.wins(Strings.playerName(winner)),
+            Strings.wins(_name(winner)),
             style: const TextStyle(
               fontSize: 30,
               color: Colors.white,

@@ -49,13 +49,47 @@ void main() {
     expect(setup.humanFirst, isFalse);
   });
 
-  testWidgets('pass-and-play hides the difficulty row', (t) async {
+  testWidgets('pass-and-play hides difficulty, shows name fields', (t) async {
     final setup = await openAndDrive(t, () async {
       await t.tap(find.byKey(const Key('modePass')));
       await t.pump();
       expect(find.byKey(const Key('levelEasy')), findsNothing);
       expect(find.byKey(const Key('levelHard')), findsNothing);
+      expect(find.byKey(const Key('nameP1')), findsOneWidget);
+      expect(find.byKey(const Key('nameP2')), findsOneWidget);
     });
     expect(setup!.vsAi, isFalse);
+  });
+
+  testWidgets('name fields are hidden in vs-AI mode', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => Center(
+              child: ElevatedButton(
+                onPressed: () => SetupSheet.show(ctx),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('nameP1')), findsNothing);
+  });
+
+  testWidgets('entered names are returned in the setup', (t) async {
+    final setup = await openAndDrive(t, () async {
+      await t.tap(find.byKey(const Key('modePass')));
+      await t.pump();
+      await t.enterText(find.byKey(const Key('nameP1')), 'Alice');
+      await t.enterText(find.byKey(const Key('nameP2')), 'Bob');
+      await t.pump();
+    });
+    expect(setup!.p1Name, 'Alice');
+    expect(setup.p2Name, 'Bob');
   });
 }

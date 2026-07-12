@@ -3,6 +3,7 @@ import '../core/player.dart';
 /// Every user-visible string (docs/ux-flows.md: centralized for future i18n).
 class Strings {
   static const appTitle = 'Wall Chess';
+  static const tagline = 'QUORIDOR';
   static const play = 'Play';
   static const resume = 'Resume game';
   static const undo = 'Undo';
@@ -30,6 +31,7 @@ class Strings {
   static const stay = 'Keep playing';
   static const theme = 'Theme';
   static const howToPlay = 'How to Play';
+  static const players = 'Player names';
 
   static String playerName(PlayerId id) => switch (id) {
     PlayerId.p1 => 'Red',
