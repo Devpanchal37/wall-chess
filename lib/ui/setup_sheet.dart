@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ai/ai_level.dart';
+import '../core/player.dart';
 import 'strings.dart';
 
 /// The choices made before a game starts (docs/ux-flows.md setup sheet).
@@ -9,10 +10,16 @@ class GameSetup {
   final AiLevel level;
   final bool humanFirst;
 
+  /// Custom names for pass-and-play (null → default color names).
+  final String? p1Name;
+  final String? p2Name;
+
   const GameSetup({
     required this.vsAi,
     required this.level,
     required this.humanFirst,
+    this.p1Name,
+    this.p2Name,
   });
 }
 
@@ -35,6 +42,20 @@ class _SetupSheetState extends State<SetupSheet> {
   bool _vsAi = true;
   AiLevel _level = AiLevel.medium;
   bool _humanFirst = true;
+  final _p1 = TextEditingController();
+  final _p2 = TextEditingController();
+
+  @override
+  void dispose() {
+    _p1.dispose();
+    _p2.dispose();
+    super.dispose();
+  }
+
+  String? _trimmed(TextEditingController c) {
+    final s = c.text.trim();
+    return s.isEmpty ? null : s;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +126,16 @@ class _SetupSheetState extends State<SetupSheet> {
                   () => setState(() => _humanFirst = false),
                 ),
               ]),
+            ] else ...[
+              const SizedBox(height: 16),
+              Text(
+                Strings.players,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              _nameField('nameP1', _p1, Strings.playerName(PlayerId.p1)),
+              const SizedBox(height: 10),
+              _nameField('nameP2', _p2, Strings.playerName(PlayerId.p2)),
             ],
             const SizedBox(height: 24),
             FilledButton(
@@ -113,7 +144,13 @@ class _SetupSheetState extends State<SetupSheet> {
                 minimumSize: const Size.fromHeight(48),
               ),
               onPressed: () => Navigator.of(context).pop(
-                GameSetup(vsAi: _vsAi, level: _level, humanFirst: _humanFirst),
+                GameSetup(
+                  vsAi: _vsAi,
+                  level: _level,
+                  humanFirst: _humanFirst,
+                  p1Name: _vsAi ? null : _trimmed(_p1),
+                  p2Name: _vsAi ? null : _trimmed(_p2),
+                ),
               ),
               child: Text(Strings.start, style: const TextStyle(fontSize: 18)),
             ),
@@ -122,6 +159,21 @@ class _SetupSheetState extends State<SetupSheet> {
       ),
     );
   }
+
+  Widget _nameField(String key, TextEditingController c, String hint) =>
+      TextField(
+        key: Key(key),
+        controller: c,
+        textCapitalization: TextCapitalization.words,
+        maxLength: 16,
+        decoration: InputDecoration(
+          hintText: hint,
+          isDense: true,
+          counterText: '',
+          border: const OutlineInputBorder(),
+          prefixIcon: const Icon(Icons.person_outline, size: 20),
+        ),
+      );
 
   Widget _segment(List<_Opt> options) => Row(
     children: [

@@ -54,13 +54,24 @@ class _HomeScreenState extends State<HomeScreen> {
             store: widget.store,
           )
         : GameSessionController(initial: initial, store: widget.store);
-    await _openController(controller);
+    final names = <PlayerId, String>{
+      if (!setup.vsAi && setup.p1Name != null) PlayerId.p1: setup.p1Name!,
+      if (!setup.vsAi && setup.p2Name != null) PlayerId.p2: setup.p2Name!,
+    };
+    await _openController(controller, names: names);
   }
 
-  Future<void> _openController(GameSessionController controller) async {
+  Future<void> _openController(
+    GameSessionController controller, {
+    Map<PlayerId, String> names = const {},
+  }) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => GameScreen(controller: controller, theme: widget.theme),
+        builder: (_) => GameScreen(
+          controller: controller,
+          theme: widget.theme,
+          names: names,
+        ),
       ),
     );
     final s = await widget.store?.load();
@@ -85,6 +96,17 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: Stack(
           children: [
+            // Top bar: How to Play (left) and Theme (right) as icon buttons.
+            Align(
+              alignment: Alignment.topLeft,
+              child: IconButton(
+                key: const Key('howToPlay'),
+                tooltip: Strings.howToPlay,
+                icon: const Icon(Icons.help_outline),
+                color: widget.theme.uiText,
+                onPressed: _openHowToPlay,
+              ),
+            ),
             Align(
               alignment: Alignment.topRight,
               child: IconButton(
@@ -102,40 +124,53 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     Strings.appTitle,
                     style: TextStyle(
-                      fontSize: 42,
+                      fontSize: 44,
                       fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
                       color: widget.theme.uiText,
                     ),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 6),
+                  Text(
+                    Strings.tagline,
+                    style: TextStyle(
+                      fontSize: 15,
+                      letterSpacing: 3,
+                      color: widget.theme.uiText.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(height: 44),
                   FilledButton(
                     key: const Key('play'),
                     style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 48,
-                        vertical: 16,
+                      minimumSize: const Size(200, 54),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
                       ),
                     ),
                     onPressed: _play,
                     child: Text(
                       Strings.play,
-                      style: const TextStyle(fontSize: 20),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton.icon(
-                    key: const Key('howToPlay'),
-                    onPressed: _openHowToPlay,
-                    icon: Icon(Icons.help_outline, color: widget.theme.uiText),
-                    label: Text(
-                      Strings.howToPlay,
-                      style: TextStyle(color: widget.theme.uiText),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   if (_resumable != null) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     OutlinedButton(
                       key: const Key('resume'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(200, 48),
+                        foregroundColor: widget.theme.uiText,
+                        side: BorderSide(
+                          color: widget.theme.uiText.withValues(alpha: 0.4),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
                       onPressed: () => _openController(
                         GameSessionController(
                           initial: _resumable!,
